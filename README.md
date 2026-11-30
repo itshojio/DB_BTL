@@ -28,3 +28,38 @@ Phân tích dựa trên `database/01_schema.sql`, các view/báo cáo SQL và lu
 2. `TongTien` và `ThanhTien` là thuộc tính dẫn xuất về mặt nghiệp vụ nhưng được lưu vật lý. Lược đồ không khai báo chúng là cột generated và cũng không có constraint bảo đảm công thức luôn đúng.
 3. `CHI_TIET_HOA_DON` được xem là yếu vì mã dòng không có khóa độc lập: dòng được nhận diện trong một hóa đơn bằng `MaBienThe`. Nếu mô hình khái niệm dùng một mã dòng riêng, cách phân loại yếu có thể thay đổi.
 4. Không có thuộc tính đa trị được biểu diễn trực tiếp trong các bảng. Nếu một khách hàng/nhân viên/nhà cung cấp cần nhiều số điện thoại, cần mô hình hóa bằng bảng con thay vì lưu nhiều số trong một cột. Tương tự, size và màu sắc được lưu theo từng biến thể, không phải là cột đa trị.
+
+## Sự tham gia của tập thực thể trong các liên kết
+
+- **Tham gia đầy đủ (toàn phần)**: mọi thực thể trong tập phải tham gia ít nhất một lần vào liên kết.
+- **Tham gia một phần**: thực thể có thể tồn tại mà không tham gia liên kết.
+- Trong các bảng bên dưới, cột FK `NOT NULL` buộc thực thể ở phía chứa FK phải tham gia liên kết. Phía được tham chiếu thường là một phần vì MySQL không buộc mỗi bản ghi cha phải có bản ghi con.
+
+### Theo từng liên kết
+
+| Liên kết | Bội số | Tham gia đầy đủ | Tham gia một phần | Căn cứ / ghi chú |
+|---|---|---|---|---|
+| `DANH_MUC` — `SAN_PHAM` | Một danh mục có thể có nhiều sản phẩm; mỗi sản phẩm thuộc một danh mục | `SAN_PHAM` | `DANH_MUC` | `SAN_PHAM.MaDM` là FK `NOT NULL`; có thể tạo danh mục chưa có sản phẩm |
+| `NHA_CUNG_CAP` — `SAN_PHAM` | Một nhà cung cấp có thể cung cấp nhiều sản phẩm; mỗi sản phẩm có một nhà cung cấp | `SAN_PHAM` | `NHA_CUNG_CAP` | `SAN_PHAM.MaNCC` là FK `NOT NULL`; nhà cung cấp có thể chưa được gán sản phẩm |
+| `SAN_PHAM` — `BIEN_THE_SAN_PHAM` | Một sản phẩm có thể có nhiều biến thể; mỗi biến thể thuộc một sản phẩm | `BIEN_THE_SAN_PHAM` | `SAN_PHAM` | `BIEN_THE_SAN_PHAM.MaSP` là FK `NOT NULL`; CSDL không bắt sản phẩm phải có biến thể |
+| `KHACH_HANG` — `HOA_DON` | Một khách hàng có thể có nhiều hóa đơn; hóa đơn có thể không gắn khách hàng | Không có phía nào được CSDL bắt buộc tham gia | `KHACH_HANG` và `HOA_DON` | `HOA_DON.MaKH` cho phép `NULL`, hỗ trợ khách lẻ; khách hàng cũng có thể chưa mua hàng |
+| `NHAN_VIEN` — `HOA_DON` | Một nhân viên có thể lập nhiều hóa đơn; mỗi hóa đơn gắn một nhân viên | `HOA_DON` | `NHAN_VIEN` | `HOA_DON.MaNV` là FK `NOT NULL`; nhân viên có thể chưa lập hóa đơn |
+| `HOA_DON` — `CHI_TIET_HOA_DON` | Một hóa đơn có thể có nhiều dòng; mỗi dòng thuộc một hóa đơn | `CHI_TIET_HOA_DON` | `HOA_DON` | `CHI_TIET_HOA_DON.MaHD` là FK `NOT NULL`; schema vẫn cho phép hóa đơn không có dòng |
+| `BIEN_THE_SAN_PHAM` — `CHI_TIET_HOA_DON` | Một biến thể có thể xuất hiện trong nhiều dòng hóa đơn; mỗi dòng chỉ tham chiếu một biến thể | `CHI_TIET_HOA_DON` | `BIEN_THE_SAN_PHAM` | `CHI_TIET_HOA_DON.MaBienThe` là FK `NOT NULL`; biến thể có thể chưa từng được bán |
+
+### Tóm tắt theo từng tập thực thể
+
+| Tập thực thể | Tham gia đầy đủ | Tham gia một phần |
+|---|---|---|
+| `DANH_MUC` | Không có | Liên kết với `SAN_PHAM` |
+| `NHA_CUNG_CAP` | Không có | Liên kết với `SAN_PHAM` |
+| `SAN_PHAM` | Liên kết với `DANH_MUC`, `NHA_CUNG_CAP` | Liên kết với `BIEN_THE_SAN_PHAM` |
+| `BIEN_THE_SAN_PHAM` | Liên kết với `SAN_PHAM` | Liên kết với `CHI_TIET_HOA_DON` |
+| `KHACH_HANG` | Không có | Liên kết với `HOA_DON` |
+| `NHAN_VIEN` | Không có | Liên kết với `HOA_DON` |
+| `HOA_DON` | Liên kết với `NHAN_VIEN` | Liên kết với `KHACH_HANG`, `CHI_TIET_HOA_DON` |
+| `CHI_TIET_HOA_DON` | Liên kết với `HOA_DON`, `BIEN_THE_SAN_PHAM` | Không có |
+
+### Lưu ý về quy tắc ứng dụng
+
+`SalePanel` không cho thanh toán khi giỏ hàng trống và tạo chi tiết trong cùng giao dịch với hóa đơn. Vì vậy hóa đơn được tạo qua luồng bán hàng bình thường sẽ có ít nhất một dòng. Tuy nhiên, đây là quy tắc của ứng dụng; riêng schema MySQL không áp đặt ràng buộc tối thiểu một `CHI_TIET_HOA_DON` cho mỗi `HOA_DON`, nên xét theo CSDL thì phía `HOA_DON` vẫn tham gia một phần vào liên kết này.
