@@ -63,3 +63,22 @@ Phân tích dựa trên `database/01_schema.sql`, các view/báo cáo SQL và lu
 ### Lưu ý về quy tắc ứng dụng
 
 `SalePanel` không cho thanh toán khi giỏ hàng trống và tạo chi tiết trong cùng giao dịch với hóa đơn. Vì vậy hóa đơn được tạo qua luồng bán hàng bình thường sẽ có ít nhất một dòng. Tuy nhiên, đây là quy tắc của ứng dụng; riêng schema MySQL không áp đặt ràng buộc tối thiểu một `CHI_TIET_HOA_DON` cho mỗi `HOA_DON`, nên xét theo CSDL thì phía `HOA_DON` vẫn tham gia một phần vào liên kết này.
+
+## Thuộc tính đơn và thuộc tính kép
+
+- **Thuộc tính đơn**: không cần/không có ý nghĩa khi chia thành các thành phần nhỏ hơn trong mô hình đang xét.
+- **Thuộc tính kép (phức hợp)**: có thể phân rã thành các thuộc tính thành phần có ý nghĩa riêng.
+- Các cột MySQL bên dưới đều được lưu thành một giá trị trong một cột. Vì vậy, bảng “kép” liệt kê các thuộc tính **có thể xem là kép ở mức mô hình ER**, chứ không có nghĩa chúng đã được tách thành nhiều cột trong CSDL.
+
+| Tập thực thể | Thuộc tính kép (cách phân rã gợi ý) | Thuộc tính đơn theo lược đồ |
+|---|---|---|
+| `DANH_MUC` | Không xác định thuộc tính kép từ lược đồ | `MaDM`, `TenDM`, `MoTa` |
+| `NHA_CUNG_CAP` | `DiaChi` → số nhà/đường, phường-xã, quận-huyện, tỉnh-thành (nếu cần quản lý từng phần) | `MaNCC`, `TenNCC`, `SDT` |
+| `SAN_PHAM` | Không xác định thuộc tính kép từ lược đồ | `MaSP`, `MaDM`, `MaNCC`, `TenSP`, `GiaBan`, `MoTa` |
+| `BIEN_THE_SAN_PHAM` | Không xác định thuộc tính kép từ lược đồ | `MaBienThe`, `MaSP`, `Size`, `MauSac`, `SoLuongTon` |
+| `KHACH_HANG` | `HoTen` → họ, tên đệm, tên; `DiaChi` → số nhà/đường, phường-xã, quận-huyện, tỉnh-thành (nếu cần quản lý từng phần) | `MaKH`, `SDT` |
+| `NHAN_VIEN` | `HoTen` → họ, tên đệm, tên | `MaNV`, `GioiTinh`, `SDT`, `ChucVu` |
+| `HOA_DON` | `NgayLap` có thể tách thành ngày và giờ nếu nghiệp vụ cần truy vấn riêng | `MaHD`, `MaKH`, `MaNV`, `TongTien` |
+| `CHI_TIET_HOA_DON` | Không xác định thuộc tính kép từ lược đồ | `MaHD`, `MaBienThe`, `SoLuong`, `DonGia`, `ThanhTien` |
+
+`MaHD` và `MaBienThe` cùng tạo **khóa chính ghép** của `CHI_TIET_HOA_DON`; đây là một khóa gồm nhiều thuộc tính đơn, không phải một thuộc tính kép. `Size` và `MauSac` cũng là hai thuộc tính riêng, không phải các thành phần của một thuộc tính đơn “biến thể”.
