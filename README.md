@@ -82,3 +82,15 @@ Phân tích dựa trên `database/01_schema.sql`, các view/báo cáo SQL và lu
 | `CHI_TIET_HOA_DON` | Không xác định thuộc tính kép từ lược đồ | `MaHD`, `MaBienThe`, `SoLuong`, `DonGia`, `ThanhTien` |
 
 `MaHD` và `MaBienThe` cùng tạo **khóa chính ghép** của `CHI_TIET_HOA_DON`; đây là một khóa gồm nhiều thuộc tính đơn, không phải một thuộc tính kép. `Size` và `MauSac` cũng là hai thuộc tính riêng, không phải các thành phần của một thuộc tính đơn “biến thể”.
+
+## Chuyên biệt hóa và tổng quát hóa
+
+Chuyên biệt hóa/tổng quát hóa là cách tổ chức **tập thực thể** thành lớp con/lớp cha, không phải phép phân loại áp dụng trực tiếp cho từng thuộc tính. Đối chiếu với các bảng hiện có:
+
+- **Trong schema hiện tại: không có phân cấp tổng quát hóa/chuyên biệt hóa được khai báo.** Tám bảng được định nghĩa độc lập bằng PK/FK; không có cấu trúc lớp cha–lớp con, khóa PK đồng thời là FK, hoặc ràng buộc loại thực thể để xác lập phân cấp.
+- `DANH_MUC` với các giá trị như Áo, Quần, Áo khoác, Phụ kiện chỉ phân loại `SAN_PHAM` qua FK `MaDM`. Đây là quan hệ sản phẩm–danh mục, chưa phải các lớp con của `SAN_PHAM`, vì các loại này không có bảng/thuộc tính riêng trong schema.
+- `HOA_DON.MaKH` cho phép `NULL` để hỗ trợ khách lẻ. Điều này thể hiện quan hệ khách hàng tùy chọn, không tạo hai lớp con hóa đơn “có khách” và “khách lẻ”.
+- `BIEN_THE_SAN_PHAM` là tập thực thể riêng liên kết với `SAN_PHAM`, có thuộc tính size, màu sắc và tồn kho; schema không khai báo nó là lớp con của sản phẩm.
+- `KHACH_HANG` và `NHAN_VIEN` có một số thuộc tính cùng tên, nhưng hiện là hai tập thực thể riêng. Có thể cân nhắc một siêu lớp `NGUOI` nếu nghiệp vụ yêu cầu định danh/chia sẻ dữ liệu chung, nhưng schema hiện tại không xác định họ có thể đồng thời là khách hàng và nhân viên hay phải thuộc riêng một loại. Vì vậy không thể kết luận phân cấp này là rời nhau hay chồng lấp, toàn phần hay bộ phận.
+
+**Kết luận:** Với dữ liệu và ràng buộc hiện có, không nên gán một cấu trúc chuyên biệt hóa/tổng quát hóa như thể nó đã được triển khai. Nếu cần mô hình ER mở rộng, phải xác nhận quy tắc nghiệp vụ về các lớp con và tính toàn phần/rời nhau trước khi thêm phân cấp.
